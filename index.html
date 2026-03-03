@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Анализ подсознания</title>
+    <!-- Подключение Tailwind CSS для быстрой верстки и стилизации -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        /* Подключение моноширинного шрифта для создания атмосферы терминала */
         @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap');
 
         body {
@@ -20,6 +22,7 @@
             margin: 0;
         }
 
+        /* Анимация вращающегося кольца загрузки */
         .loader-ring {
             width: 80px;
             height: 80px;
@@ -34,6 +37,7 @@
             100% { transform: rotate(360deg); }
         }
 
+        /* Контейнер для финального изображения с имитацией старого монитора */
         #image-container {
             position: relative;
             width: 90vw;
@@ -45,30 +49,34 @@
             display: none;
         }
 
+        /* Эффекты для изображения: размытие и ч/б в начале, переход к цвету в конце */
         #final-image {
             width: 100%;
             display: block;
-            clip-path: inset(0 0 100% 0); 
-            filter: blur(5px) grayscale(1); /* Начальный эффект плохого качества */
-            transition: clip-path 0.1s linear, filter 1s ease-in-out;
+            clip-path: inset(0 0 100% 0); /* Скрытие картинки для эффекта построчной загрузки */
+            filter: blur(8px) grayscale(1) contrast(1.2);
+            transition: clip-path 0.1s linear, filter 1.5s ease-in-out;
         }
 
+        /* Класс, который применяется после полной "загрузки" */
         #final-image.loaded {
-            filter: blur(0) grayscale(0); /* Хорошее качество после загрузки */
+            filter: blur(0) grayscale(0) contrast(1); 
             clip-path: inset(0 0 0% 0) !important;
         }
 
+        /* Линия сканирования, которая движется вместе с загрузкой изображения */
         .scanline {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
-            height: 2px;
-            background: rgba(0, 255, 65, 0.5);
+            height: 3px;
+            background: rgba(0, 255, 65, 0.8);
             z-index: 10;
-            box-shadow: 0 0 10px #00ff41;
+            box-shadow: 0 0 15px #00ff41;
         }
 
+        /* CRT-эффект: наложение полос и виньетки как на старых ЭЛТ-телевизорах */
         .crt-overlay {
             position: fixed;
             top: 0;
@@ -81,54 +89,58 @@
             z-index: 100;
         }
 
+        /* Стилизация кнопок в стиле "хакерского" интерфейса */
         .btn-green {
             border: 1px solid #00ff41;
-            padding: 10px 20px;
+            padding: 12px 24px;
             transition: all 0.3s;
             text-transform: uppercase;
             letter-spacing: 2px;
             cursor: pointer;
+            background: transparent;
+            color: #00ff41;
         }
 
         .btn-green:hover {
             background: #00ff41;
             color: #000;
-            box-shadow: 0 0 20px #00ff41;
+            box-shadow: 0 0 25px #00ff41;
         }
 
         #download-btn {
             margin-top: 20px;
             display: none;
-            animation: fadeIn 1s;
+            animation: fadeIn 1.5s;
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
 <body>
+    <!-- Статическое наложение помех монитора -->
     <div class="crt-overlay"></div>
 
     <div id="app-content" class="text-center p-6 max-w-2xl">
-        <!-- Начальный экран -->
+        <!-- Секция 1: Приветствие и описание -->
         <div id="intro-section" class="space-y-6">
-            <h1 class="text-xl font-bold mb-4 underline">ПСИХОАНАЛИТИЧЕСКИЙ ПРОТОКОЛ v.2.4</h1>
+            <h1 class="text-xl font-bold mb-4 underline">ПСИХОАНАЛИТИЧЕСКИЙ ПРОТОКОЛ v.3.0</h1>
             <div class="text-sm md:text-base text-justify leading-relaxed opacity-90 space-y-4">
                 <p>Данная программа разработана с применением современных нейросетевых алгоритмов и методов цифрового психоаналитического моделирования.</p>
-                <p>Система выполняет комплексную обработку поведенческих паттернов, сформированных на основе истории активности аккаунтов социальных сетей, ассоциированных с текущим устройством. Анализ осуществляется с использованием проективных психометрических методик.</p>
+                <p>Система выполняет комплексную обработку поведенческих паттернов, сформированных на основе истории активности аккаунтов социальных сетей. Анализ осуществляется с использованием проективных психометрических методик.</p>
                 <p>На основании полученных данных формируется визуальная модель вашего подсознательного профиля.</p>
             </div>
             <div class="pt-6">
                 <p class="mb-6 text-xs italic">Для запуска процедуры нажмите кнопку</p>
-                <button onclick="startAnalysis()" class="btn-green">
+                <button onclick="startAnalysis()" class="btn-green font-bold">
                     Начать психоанализ
                 </button>
             </div>
         </div>
 
-        <!-- Секция лоадеров -->
+        <!-- Секция 2: Процесс "анализа" (лоадер) -->
         <div id="loader-section" class="hidden">
             <div class="flex justify-center mb-6">
                 <div class="loader-ring"></div>
@@ -137,15 +149,14 @@
             <p id="progress-percent" class="mt-4 opacity-70">0%</p>
         </div>
 
-        <!-- Секция изображения -->
+        <!-- Секция 3: Финальный результат и загрузка картинки -->
         <div id="image-section" class="hidden flex flex-col items-center">
-            <h1 id="final-title" class="text-xl mb-4 uppercase">Загружаем визуализацию вашего подсознательного...</h1>
+            <h1 id="final-title" class="text-xl mb-4 uppercase">Визуализация глубоких структур...</h1>
             <div id="image-container">
                 <div id="scanline" class="scanline" style="display:none"></div>
-                <!-- МЕСТО ДЛЯ ВАШЕГО ИЗОБРАЖЕНИЯ -->
                 <img id="final-image" src="./images/photo_subconscious.jpg" alt="Подсознание">
             </div>
-            <p id="modem-status" class="mt-4 text-xs opacity-50 italic">[Идет передача данных...]</p>
+            <p id="modem-status" class="mt-4 text-xs opacity-50 italic animate-pulse">[Канал синхронизирован: Нейропоток активен...]</p>
             <button id="download-btn" onclick="downloadImage()" class="btn-green">
                 Скачать снимок подсознания
             </button>
@@ -153,6 +164,7 @@
     </div>
 
     <script>
+        // Ссылки на элементы DOM для управления интерфейсом
         const introSection = document.getElementById('intro-section');
         const statusText = document.getElementById('status-text');
         const progressPercent = document.getElementById('progress-percent');
@@ -164,66 +176,143 @@
         const downloadBtn = document.getElementById('download-btn');
         const modemStatus = document.getElementById('modem-status');
 
+        // Настройки фейкового прогресса
         const durations = [10000, 10000]; 
         const messages = [
-            "Идет анализ ваших соцсетей...",
-            "Создается визуальный образ вашего подсознательного..."
+            "Сканирование синаптических связей...",
+            "Дешифровка латентных образов..."
         ];
 
-        let audioCtx;
-        let modemNoise;
+        let audioCtx; // Контекст Web Audio API
+        let activeNodes = []; // Список активных звуковых узлов для последующей остановки
 
-        // Генерация шума модема через Web Audio API
-        function playModemSound() {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const bufferSize = 2 * audioCtx.sampleRate;
-            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-            const output = buffer.getChannelData(0);
-
-            for (let i = 0; i < bufferSize; i++) {
-                // Смесь частот для имитации писка и шипения модема
-                output[i] = Math.sin(i * 0.05) * Math.sin(i * 0.01) * 0.1 + (Math.random() * 2 - 1) * 0.05;
+        /**
+         * Генерация технологичного саундскейпа через Web Audio API
+         */
+        function playTechSound() {
+            // Создаем аудио-контекст только после взаимодействия пользователя
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             }
 
-            modemNoise = audioCtx.createBufferSource();
-            modemNoise.buffer = buffer;
-            modemNoise.loop = true;
+            audioCtx.resume().then(() => {
+                // Основной узел громкости с плавным нарастанием в начале
+                const masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+                masterGain.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + 1);
+                masterGain.connect(audioCtx.destination);
 
-            const filter = audioCtx.createBiquadFilter();
-            filter.type = "bandpass";
-            filter.frequency.value = 1000;
+                // 1. ТАИНСТВЕННЫЙ ФОН (Deep Drone)
+                // Создает низкочастотный гул для атмосферы
+                const drone = audioCtx.createOscillator();
+                drone.type = 'triangle';
+                drone.frequency.setValueAtTime(55, audioCtx.currentTime); 
+                
+                const droneFilter = audioCtx.createBiquadFilter();
+                droneFilter.type = "lowpass";
+                droneFilter.frequency.value = 150;
+                
+                const droneGain = audioCtx.createGain();
+                droneGain.gain.value = 0.4;
 
-            modemNoise.connect(filter);
-            filter.connect(audioCtx.destination);
-            modemNoise.start();
+                drone.connect(droneFilter);
+                droneFilter.connect(droneGain);
+                droneGain.connect(masterGain);
+                drone.start();
+                activeNodes.push(drone);
+
+                // 2. МЕРЦАЮЩИЕ ТЕХНО-СИГНАЛЫ (Digital Sparkles)
+                // Функция для создания случайных коротких "писков" в высоком регистре
+                const createSparkle = () => {
+                    const osc = audioCtx.createOscillator();
+                    osc.type = 'sine';
+                    const freq = 400 + Math.random() * 2000;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    
+                    const g = audioCtx.createGain();
+                    g.gain.setValueAtTime(0, audioCtx.currentTime);
+                    g.gain.linearRampToValueAtTime(0.02, audioCtx.currentTime + 0.1);
+                    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5 + Math.random());
+
+                    osc.connect(g);
+                    g.connect(masterGain);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 2);
+                };
+
+                // Запуск интервала генерации случайных сигналов
+                const sparkleInterval = setInterval(createSparkle, 300);
+                activeNodes.push({ stop: () => clearInterval(sparkleInterval) });
+
+                // 3. ТЕХНОЛОГИЧНЫЙ ШУМ (Filtered White Noise)
+                // Создает "дыхание" системы через фильтрованный белый шум
+                const bufferSize = audioCtx.sampleRate * 2;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                noise.loop = true;
+
+                const noiseFilter = audioCtx.createBiquadFilter();
+                noiseFilter.type = "bandpass";
+                noiseFilter.frequency.value = 800;
+                noiseFilter.Q.value = 10;
+
+                // Анимация частоты фильтра ("плавающий" звук)
+                const sweep = () => {
+                    if(!audioCtx) return;
+                    noiseFilter.frequency.exponentialRampToValueAtTime(
+                        200 + Math.random() * 1500, 
+                        audioCtx.currentTime + 2
+                    );
+                };
+                const sweepInterval = setInterval(sweep, 2000);
+
+                noise.connect(noiseFilter);
+                noiseFilter.connect(masterGain);
+                noise.start();
+                activeNodes.push(noise, { stop: () => clearInterval(sweepInterval) });
+            });
         }
 
-        function stopModemSound() {
-            if (modemNoise) {
-                modemNoise.stop();
-                audioCtx.close();
+        /**
+         * Остановка всех звуковых процессов
+         */
+        function stopTechSound() {
+            if (audioCtx) {
+                activeNodes.forEach(node => {
+                    try { node.stop(); } catch(e) {}
+                });
+                audioCtx.close().then(() => {
+                    audioCtx = null;
+                    activeNodes = [];
+                });
             }
         }
 
+        /**
+         * Начало процесса анализа
+         */
         function startAnalysis() {
-            // Запуск звука требует жеста пользователя, поэтому запускаем тут
-            try { playModemSound(); } catch(e) { console.log("Audio blocked"); }
-            
+            playTechSound();
             introSection.classList.add('hidden');
             loaderSection.classList.remove('hidden');
             startStep(0);
         }
 
+        /**
+         * Рекурсивное управление шагами фейкового прогресс-бара
+         */
         function startStep(index) {
             if (index < messages.length) {
                 statusText.innerText = messages[index];
                 let start = Date.now();
-                
                 let interval = setInterval(() => {
                     let elapsed = Date.now() - start;
                     let progress = Math.min(Math.round((elapsed / durations[index]) * 100), 100);
                     progressPercent.innerText = progress + "%";
-                    
                     if (elapsed >= durations[index]) {
                         clearInterval(interval);
                         startStep(index + 1);
@@ -234,57 +323,70 @@
             }
         }
 
+        /**
+         * Переход к показу "результата"
+         */
         function showFinalStage() {
             loaderSection.classList.add('hidden');
             imageSection.classList.remove('hidden');
             imageContainer.style.display = 'block';
             
+            // Если картинка уже в кэше, сразу запускаем анимацию загрузки
             if (finalImage.complete) {
                 simulateSlowLoading();
             } else {
                 finalImage.onload = simulateSlowLoading;
                 finalImage.onerror = () => {
-                    modemStatus.innerText = "ОШИБКА ДОСТУПА К ДАННЫМ";
-                    modemStatus.style.color = "red";
-                    stopModemSound();
+                    modemStatus.innerText = "КРИТИЧЕСКИЙ СБОЙ КАНАЛА";
+                    stopTechSound();
                 };
             }
         }
 
+        /**
+         * Симуляция медленной построчной загрузки изображения (как в 90-х)
+         */
         function simulateSlowLoading() {
             let progress = 0;
             scanline.style.display = 'block';
-            
             const loadingInterval = setInterval(() => {
-                let jump = Math.random() > 0.8 ? Math.random() * 0.3 : Math.random() * 1.2;
+                // Случайные скачки прогресса для реалистичности
+                let jump = Math.random() > 0.85 ? Math.random() * 0.2 : Math.random() * 1.5;
                 progress += jump;
-
+                
                 if (progress >= 100) {
                     progress = 100;
                     clearInterval(loadingInterval);
                     finishLoading();
                 }
-
-                finalImage.style.clipPath = `inset(0 0 ${100 - progress}% 0)`;
-                scanline.style.top = `${progress}%`;
                 
+                // Использование clip-path для визуального раскрытия картинки сверху вниз
+                finalImage.style.clipPath = `inset(0 0 ${100 - progress}% 0)`;
+                // Перемещение линии сканирования
+                scanline.style.top = `${progress}%`;
             }, 100);
         }
 
+        /**
+         * Завершение всех процессов и финальная стилизация
+         */
         function finishLoading() {
-            stopModemSound();
+            stopTechSound(); // Выключаем звук
             scanline.style.display = 'none';
-            finalImage.classList.add('loaded');
-            modemStatus.innerText = "АНАЛИЗ ЗАВЕРШЕН. СТРУКТУРА СТАБИЛИЗИРОВАНА.";
+            finalImage.classList.add('loaded'); // Применяем фильтры четкости и цвета
+            modemStatus.innerText = "АНАЛИЗ ЗАВЕРШЕН.";
             modemStatus.style.color = "#00ff41";
-            document.getElementById('final-title').innerText = "Ваше подсознание:";
+            document.getElementById('final-title').innerText = "Профиль сформирован:";
             downloadBtn.style.display = 'inline-block';
         }
 
+        /**
+         * Функция для скачивания "результата"
+         */
         function downloadImage() {
             const link = document.createElement('a');
             link.href = finalImage.src;
-            link.download = 'subconscious_mind_scan.jpg';
+            link.download = 'psycho_result.jpg';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
