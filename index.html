@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анализ подсознания</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap');
+
+        body {
+            background-color: #050505;
+            color: #00ff41;
+            font-family: 'Courier Prime', monospace;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .loader-ring {
+            width: 80px;
+            height: 80px;
+            border: 4px solid #00ff4133;
+            border-top: 4px solid #00ff41;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #image-container {
+            position: relative;
+            width: 90vw;
+            max-width: 600px;
+            height: auto;
+            border: 2px solid #333;
+            background: #111;
+            overflow: hidden;
+            display: none;
+        }
+
+        #final-image {
+            width: 100%;
+            display: block;
+            clip-path: inset(0 0 100% 0); 
+            transition: clip-path 0.1s linear;
+        }
+
+        .scanline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 65, 0.5);
+            z-index: 10;
+            box-shadow: 0 0 10px #00ff41;
+        }
+
+        .crt-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 118, 0.06));
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .btn-green {
+            border: 1px solid #00ff41;
+            padding: 10px 20px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn-green:hover {
+            background: #00ff41;
+            color: #000;
+            box-shadow: 0 0 20px #00ff41;
+        }
+    </style>
+</head>
+<body>
+    <div class="crt-overlay"></div>
+
+    <div id="app-content" class="text-center p-6 max-w-2xl">
+        <!-- Начальный экран с инструкцией -->
+        <div id="intro-section" class="space-y-6">
+            <h1 class="text-xl font-bold mb-4 underline">ПСИХОАНАЛИТИЧЕСКИЙ ПРОТОКОЛ v.2.4</h1>
+            <div class="text-sm md:text-base text-justify leading-relaxed opacity-90 space-y-4">
+                <p>Данная программа разработана с применением современных нейросетевых алгоритмов и методов цифрового психоаналитического моделирования.</p>
+                <p>Система выполняет комплексную обработку поведенческих паттернов, сформированных на основе истории активности аккаунтов социальных сетей, ассоциированных с текущим устройством. Анализ осуществляется с использованием проективных психометрических методик, позволяющих выявить устойчивые бессознательные когнитивно-эмоциональные конструкции.</p>
+                <p>На основании полученных данных формируется визуальная модель вашего подсознательного профиля — условно-графическое представление внутренних архетипических структур.</p>
+                <p>Обработка данных происходит автоматически. Результаты анализа носят интерпретационный характер.</p>
+            </div>
+            <div class="pt-6">
+                <p class="mb-6 text-xs italic">Для запуска процедуры нажмите кнопку</p>
+                <button onclick="startAnalysis()" class="btn-green">
+                    Начать психоанализ
+                </button>
+            </div>
+        </div>
+
+        <!-- Секция лоадеров (скрыта по умолчанию) -->
+        <div id="loader-section" class="hidden">
+            <div class="flex justify-center mb-6">
+                <div class="loader-ring"></div>
+            </div>
+            <h1 id="status-text" class="text-xl md:text-2xl uppercase tracking-widest">Инициализация...</h1>
+            <p id="progress-percent" class="mt-4 opacity-70">0%</p>
+        </div>
+
+        <!-- Секция изображения (скрыта по умолчанию) -->
+        <div id="image-section" class="hidden flex flex-col items-center">
+            <h1 class="text-xl mb-4 uppercase">Загружаем визуализацию вашего подсознательного...</h1>
+            <div id="image-container">
+                <div id="scanline" class="scanline" style="display:none"></div>
+                <!-- 
+                     МЕСТО ДЛЯ ВАШЕГО ИЗОБРАЖЕНИЯ:
+                     Замените путь ниже на прямую ссылку или относительный путь к файлу.
+                -->
+                <img id="final-image" src="./images/photo_subconscious.jpg" alt="Подсознание">
+            </div>
+            <p id="modem-sound" class="mt-4 text-xs opacity-50 italic">[Звуки модемного подключения 56k...]</p>
+        </div>
+    </div>
+
+    <script>
+        const introSection = document.getElementById('intro-section');
+        const statusText = document.getElementById('status-text');
+        const progressPercent = document.getElementById('progress-percent');
+        const loaderSection = document.getElementById('loader-section');
+        const imageSection = document.getElementById('image-section');
+        const imageContainer = document.getElementById('image-container');
+        const finalImage = document.getElementById('final-image');
+        const scanline = document.getElementById('scanline');
+
+        const durations = [10000, 10000]; // 10 сек на каждый этап
+        const messages = [
+            "Идет анализ ваших соцсетей...",
+            "Создается визуальный образ вашего подсознательного..."
+        ];
+
+        // Функция запуска при клике на кнопку
+        function startAnalysis() {
+            introSection.classList.add('hidden');
+            loaderSection.classList.remove('hidden');
+            startStep(0);
+        }
+
+        function startStep(index) {
+            if (index < messages.length) {
+                statusText.innerText = messages[index];
+                let start = Date.now();
+                
+                let interval = setInterval(() => {
+                    let elapsed = Date.now() - start;
+                    let progress = Math.min(Math.round((elapsed / durations[index]) * 100), 100);
+                    progressPercent.innerText = progress + "%";
+                    
+                    if (elapsed >= durations[index]) {
+                        clearInterval(interval);
+                        startStep(index + 1);
+                    }
+                }, 100);
+            } else {
+                showFinalStage();
+            }
+        }
+
+        function showFinalStage() {
+            loaderSection.classList.add('hidden');
+            imageSection.classList.remove('hidden');
+            imageContainer.style.display = 'block';
+            
+            // Проверка загрузки изображения
+            if (finalImage.complete) {
+                simulateSlowLoading();
+            } else {
+                finalImage.onload = simulateSlowLoading;
+                // На случай ошибки пути к картинке
+                finalImage.onerror = () => {
+                    document.getElementById('modem-sound').innerText = "ОШИБКА ДОСТУПА К ДАННЫМ";
+                    document.getElementById('modem-sound').style.color = "red";
+                };
+            }
+        }
+
+        function simulateSlowLoading() {
+            let progress = 0;
+            scanline.style.display = 'block';
+            
+            const loadingInterval = setInterval(() => {
+                let jump = Math.random() > 0.8 ? Math.random() * 0.5 : Math.random() * 1.5;
+                progress += jump;
+
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(loadingInterval);
+                    scanline.style.display = 'none';
+                    document.getElementById('modem-sound').innerText = "ЗАГРУЗКА ЗАВЕРШЕНА";
+                    document.getElementById('modem-sound').style.color = "#fff";
+                }
+
+                finalImage.style.clipPath = `inset(0 0 ${100 - progress}% 0)`;
+                scanline.style.top = `${progress}%`;
+                
+            }, 100);
+        }
+    </script>
+</body>
+</html>
