@@ -49,7 +49,13 @@
             width: 100%;
             display: block;
             clip-path: inset(0 0 100% 0); 
-            transition: clip-path 0.1s linear;
+            filter: blur(5px) grayscale(1); /* Начальный эффект плохого качества */
+            transition: clip-path 0.1s linear, filter 1s ease-in-out;
+        }
+
+        #final-image.loaded {
+            filter: blur(0) grayscale(0); /* Хорошее качество после загрузки */
+            clip-path: inset(0 0 0% 0) !important;
         }
 
         .scanline {
@@ -81,6 +87,7 @@
             transition: all 0.3s;
             text-transform: uppercase;
             letter-spacing: 2px;
+            cursor: pointer;
         }
 
         .btn-green:hover {
@@ -88,20 +95,30 @@
             color: #000;
             box-shadow: 0 0 20px #00ff41;
         }
+
+        #download-btn {
+            margin-top: 20px;
+            display: none;
+            animation: fadeIn 1s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
     </style>
 </head>
 <body>
     <div class="crt-overlay"></div>
 
     <div id="app-content" class="text-center p-6 max-w-2xl">
-        <!-- Начальный экран с инструкцией -->
+        <!-- Начальный экран -->
         <div id="intro-section" class="space-y-6">
             <h1 class="text-xl font-bold mb-4 underline">ПСИХОАНАЛИТИЧЕСКИЙ ПРОТОКОЛ v.2.4</h1>
             <div class="text-sm md:text-base text-justify leading-relaxed opacity-90 space-y-4">
                 <p>Данная программа разработана с применением современных нейросетевых алгоритмов и методов цифрового психоаналитического моделирования.</p>
-                <p>Система выполняет комплексную обработку поведенческих паттернов, сформированных на основе истории активности аккаунтов социальных сетей, ассоциированных с текущим устройством. Анализ осуществляется с использованием проективных психометрических методик, позволяющих выявить устойчивые бессознательные когнитивно-эмоциональные конструкции.</p>
-                <p>На основании полученных данных формируется визуальная модель вашего подсознательного профиля — условно-графическое представление внутренних архетипических структур.</p>
-                <p>Обработка данных происходит автоматически. Результаты анализа носят интерпретационный характер.</p>
+                <p>Система выполняет комплексную обработку поведенческих паттернов, сформированных на основе истории активности аккаунтов социальных сетей, ассоциированных с текущим устройством. Анализ осуществляется с использованием проективных психометрических методик.</p>
+                <p>На основании полученных данных формируется визуальная модель вашего подсознательного профиля.</p>
             </div>
             <div class="pt-6">
                 <p class="mb-6 text-xs italic">Для запуска процедуры нажмите кнопку</p>
@@ -111,7 +128,7 @@
             </div>
         </div>
 
-        <!-- Секция лоадеров (скрыта по умолчанию) -->
+        <!-- Секция лоадеров -->
         <div id="loader-section" class="hidden">
             <div class="flex justify-center mb-6">
                 <div class="loader-ring"></div>
@@ -120,18 +137,18 @@
             <p id="progress-percent" class="mt-4 opacity-70">0%</p>
         </div>
 
-        <!-- Секция изображения (скрыта по умолчанию) -->
+        <!-- Секция изображения -->
         <div id="image-section" class="hidden flex flex-col items-center">
-            <h1 class="text-xl mb-4 uppercase">Загружаем визуализацию вашего подсознательного...</h1>
+            <h1 id="final-title" class="text-xl mb-4 uppercase">Загружаем визуализацию вашего подсознательного...</h1>
             <div id="image-container">
                 <div id="scanline" class="scanline" style="display:none"></div>
-                <!-- 
-                     МЕСТО ДЛЯ ВАШЕГО ИЗОБРАЖЕНИЯ:
-                     Замените путь ниже на прямую ссылку или относительный путь к файлу.
-                -->
+                <!-- МЕСТО ДЛЯ ВАШЕГО ИЗОБРАЖЕНИЯ -->
                 <img id="final-image" src="./images/photo_subconscious.jpg" alt="Подсознание">
             </div>
-            <p id="modem-sound" class="mt-4 text-xs opacity-50 italic">[Звуки модемного подключения 56k...]</p>
+            <p id="modem-status" class="mt-4 text-xs opacity-50 italic">[Идет передача данных...]</p>
+            <button id="download-btn" onclick="downloadImage()" class="btn-green">
+                Скачать снимок подсознания
+            </button>
         </div>
     </div>
 
@@ -144,15 +161,54 @@
         const imageContainer = document.getElementById('image-container');
         const finalImage = document.getElementById('final-image');
         const scanline = document.getElementById('scanline');
+        const downloadBtn = document.getElementById('download-btn');
+        const modemStatus = document.getElementById('modem-status');
 
-        const durations = [10000, 10000]; // 10 сек на каждый этап
+        const durations = [10000, 10000]; 
         const messages = [
             "Идет анализ ваших соцсетей...",
             "Создается визуальный образ вашего подсознательного..."
         ];
 
-        // Функция запуска при клике на кнопку
+        let audioCtx;
+        let modemNoise;
+
+        // Генерация шума модема через Web Audio API
+        function playModemSound() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const bufferSize = 2 * audioCtx.sampleRate;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = buffer.getChannelData(0);
+
+            for (let i = 0; i < bufferSize; i++) {
+                // Смесь частот для имитации писка и шипения модема
+                output[i] = Math.sin(i * 0.05) * Math.sin(i * 0.01) * 0.1 + (Math.random() * 2 - 1) * 0.05;
+            }
+
+            modemNoise = audioCtx.createBufferSource();
+            modemNoise.buffer = buffer;
+            modemNoise.loop = true;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.value = 1000;
+
+            modemNoise.connect(filter);
+            filter.connect(audioCtx.destination);
+            modemNoise.start();
+        }
+
+        function stopModemSound() {
+            if (modemNoise) {
+                modemNoise.stop();
+                audioCtx.close();
+            }
+        }
+
         function startAnalysis() {
+            // Запуск звука требует жеста пользователя, поэтому запускаем тут
+            try { playModemSound(); } catch(e) { console.log("Audio blocked"); }
+            
             introSection.classList.add('hidden');
             loaderSection.classList.remove('hidden');
             startStep(0);
@@ -183,15 +239,14 @@
             imageSection.classList.remove('hidden');
             imageContainer.style.display = 'block';
             
-            // Проверка загрузки изображения
             if (finalImage.complete) {
                 simulateSlowLoading();
             } else {
                 finalImage.onload = simulateSlowLoading;
-                // На случай ошибки пути к картинке
                 finalImage.onerror = () => {
-                    document.getElementById('modem-sound').innerText = "ОШИБКА ДОСТУПА К ДАННЫМ";
-                    document.getElementById('modem-sound').style.color = "red";
+                    modemStatus.innerText = "ОШИБКА ДОСТУПА К ДАННЫМ";
+                    modemStatus.style.color = "red";
+                    stopModemSound();
                 };
             }
         }
@@ -201,21 +256,38 @@
             scanline.style.display = 'block';
             
             const loadingInterval = setInterval(() => {
-                let jump = Math.random() > 0.8 ? Math.random() * 0.5 : Math.random() * 1.5;
+                let jump = Math.random() > 0.8 ? Math.random() * 0.3 : Math.random() * 1.2;
                 progress += jump;
 
                 if (progress >= 100) {
                     progress = 100;
                     clearInterval(loadingInterval);
-                    scanline.style.display = 'none';
-                    document.getElementById('modem-sound').innerText = "ЗАГРУЗКА ЗАВЕРШЕНА";
-                    document.getElementById('modem-sound').style.color = "#fff";
+                    finishLoading();
                 }
 
                 finalImage.style.clipPath = `inset(0 0 ${100 - progress}% 0)`;
                 scanline.style.top = `${progress}%`;
                 
             }, 100);
+        }
+
+        function finishLoading() {
+            stopModemSound();
+            scanline.style.display = 'none';
+            finalImage.classList.add('loaded');
+            modemStatus.innerText = "АНАЛИЗ ЗАВЕРШЕН. СТРУКТУРА СТАБИЛИЗИРОВАНА.";
+            modemStatus.style.color = "#00ff41";
+            document.getElementById('final-title').innerText = "Ваше подсознание:";
+            downloadBtn.style.display = 'inline-block';
+        }
+
+        function downloadImage() {
+            const link = document.createElement('a');
+            link.href = finalImage.src;
+            link.download = 'subconscious_mind_scan.jpg';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
     </script>
 </body>
